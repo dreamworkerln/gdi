@@ -48,3 +48,27 @@ Push, deploy, перезапуск worker и запросы Drive здесь н�
 Исполняемые исходники и tests после старта прогона не менялись. Рабочая правка
 относительно BASE 13adde6 сохранена в source.patch/source.patch.sha256 рядом
 с логом перед commit; обновлённые после проверки TODO/реестр входят в этот снимок.
+
+## Увеличение timeout по запросу оператора 2026-11-13
+
+Повторный push packet 1b1f7f2c2495260c02f3327a8902fb8a4f07301c30bdd60e73cdaf1ccda28b6c:
+после отправки 3314533 bytes direct дал response-header timeout около 60 s,
+proxy — i/o timeout около 60 s, затем direct — DNS server misbehaving.
+План остался UPLOADING, pointer не записан. Связь с блокировкой Google не доказана.
+
+По явному запросу defaults CLI/RC и worker config увеличены:
+connect_timeout_seconds 10 -> 20, timeout_seconds 60 -> 180.
+Локальный RC metadata deadline имеет запас 30 s к rclone timeout (не меньше
+прежних 180 s); явный RcServer(timeout=...) сохраняет приоритет.
+Для больших передач по-прежнему нет общего wall-clock deadline.
+Retries/tpslimit и network route policy не менялись. DNS эти настройки не лечат.
+Оператор явно отменил тесты для данной правки и разрешил restart worker после неё.
+Implementation DONE; Validation для этого изменения NOT RUN (tests запрещены).
+Предыдущий full PASS относится к прежней revision, не к этой правке.
+
+Локальный worker.json обновлён атомарно; backup:
+/tmp/gdi-worker-before-timeout-20261113.json (0600).
+По явному указанию operator выполнен systemctl --user restart gdi-worker.service:
+active/running, MainPID=684151. Tests не запускались; ast.parse и diff --check PASS.
+После проверки diff оператор отдельно запросил commit всех изменений.
+Push/deploy этой правки не выполнялись; тесты не запускались по указанию.

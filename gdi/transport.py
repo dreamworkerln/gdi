@@ -47,8 +47,8 @@ class Rclone:
         log_line(f'operation start: {args[0]}')
         error = None
         try:
-            return self.network.run(lambda route: run(["rclone", *args, *flags(self.options), "--contimeout", str(self.options.get("connect_timeout_seconds", 10)) + "s",
-                        "--timeout", str(self.options.get("timeout_seconds", 60)) + "s",
+            return self.network.run(lambda route: run(["rclone", *args, *flags(self.options), "--contimeout", str(self.options.get("connect_timeout_seconds", 20)) + "s",
+                        "--timeout", str(self.options.get("timeout_seconds", 180)) + "s",
                         "--retries", str(self.options.get("retries", 1)),
                         "--low-level-retries", str(self.options.get("low_level_retries", 1))], allowed=allowed,
                        environment=self.network.environment(route),
