@@ -120,6 +120,7 @@ def prepare(checkout, profile, spool, req, *, cache_dir=None, network_environmen
     # act reads these from its process environment before selecting its own
     # artifact server. A nested worker must not reuse the parent CI's service.
     effective['process_env'] = {'XDG_CACHE_HOME': str(cache_dir / 'xdg'),
+                                'ACT_CACHE_KEEP_FOREVER': '1',
                                 'ACTIONS_RUNTIME_URL': '', 'ACTIONS_RESULTS_URL': '',
                                 'ACTIONS_RUNTIME_TOKEN': ''}
     if network_environment is not None:

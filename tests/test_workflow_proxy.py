@@ -81,3 +81,11 @@ class WorkflowProxyTests(ExchangeTestCase):
         self.assertNotIn('stale', repr(result))
         self.assertNotIn('token@', repr(result))
         self.assertIn('localhost', environment['NO_PROXY'])
+
+    def test_act_keeps_completed_cache_without_passing_policy_into_job(self):
+        result = self.prepared({'ACT_CACHE_KEEP_FOREVER': '0'})
+        self.assertEqual(result['process_env']['ACT_CACHE_KEEP_FOREVER'], '1')
+        self.assertNotIn('ACT_CACHE_KEEP_FOREVER=1', result['stages'][0]['argv'])
+        env = json.loads((self.spool / 'worker-proxy-env.yaml').read_bytes())
+        self.assertNotIn('ACT_CACHE_KEEP_FOREVER', env)
+        self.assertIn('--cache-server-path', result['stages'][0]['argv'])

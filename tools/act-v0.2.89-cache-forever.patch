@@ -1,0 +1,107 @@
+--- a/pkg/artifactcache/handler.go
++++ b/pkg/artifactcache/handler.go
+@@ -475,6 +475,12 @@
+ 		}
+ 	}
+ 
++	// Completed caches are durable when the host explicitly opts in.
++	// Keep incomplete-upload cleanup above, but skip age and duplicate eviction.
++	if os.Getenv("ACT_CACHE_KEEP_FOREVER") == "1" {
++		return
++	}
++
+ 	// Remove the old caches which have not been used recently.
+ 	caches = caches[:0]
+ 	if err := db.Find(&caches, bolthold.
+--- /dev/null
++++ b/pkg/artifactcache/cache_forever_test.go
+@@ -0,0 +1,60 @@
++package artifactcache
++
++import (
++	"bytes"
++	"os"
++	"testing"
++	"time"
++
++	"github.com/stretchr/testify/require"
++	"github.com/timshannon/bolthold"
++)
++
++func TestCompletedCacheKeptForever(t *testing.T) {
++	t.Setenv("ACT_CACHE_KEEP_FOREVER", "1")
++	handler, err := StartHandler(t.TempDir(), "", "127.0.0.1", 0, nil)
++	require.NoError(t, err)
++	defer handler.Close()
++	now := time.Now()
++	old := now.Add(-365 * 24 * time.Hour).Unix()
++	caches := []*Cache{
++		{Key: "old-created", Version: "v", Complete: true, CreatedAt: old, UsedAt: now.Unix()},
++		{Key: "unused", Version: "v", Complete: true, CreatedAt: old, UsedAt: old},
++		{Key: "duplicate", Version: "v", Complete: true, CreatedAt: old, UsedAt: old},
++		{Key: "duplicate", Version: "v", Complete: true, CreatedAt: now.Unix(), UsedAt: now.Unix()},
++		{Key: "incomplete", Version: "v", Complete: false, CreatedAt: old, UsedAt: old},
++	}
++	db, err := handler.openDB()
++	require.NoError(t, err)
++	for _, cache := range caches {
++		require.NoError(t, insertCache(db, cache))
++		require.NoError(t, handler.storage.Write(cache.ID, 0, bytes.NewBufferString("cache")))
++		if cache.Complete {
++			_, err := handler.storage.Commit(cache.ID, 5)
++			require.NoError(t, err)
++		}
++	}
++	require.NoError(t, db.Close())
++	handler.gcAt = time.Time{}
++	handler.gcCache()
++	db, err = handler.openDB()
++	require.NoError(t, err)
++	defer db.Close()
++	for _, cache := range caches {
++		var stored Cache
++		err := db.Get(cache.ID, &stored)
++		if cache.Complete {
++			require.NoError(t, err)
++			data, err := os.ReadFile(handler.storage.filename(cache.ID))
++			require.NoError(t, err)
++			require.Equal(t, "cache", string(data))
++		} else {
++			require.ErrorIs(t, err, bolthold.ErrNotFound)
++			_, err = os.Stat(handler.storage.tempDir(cache.ID))
++			require.True(t, os.IsNotExist(err))
++		}
++	}
++	latest, err := findCache(db, []string{"duplicate"}, "v")
++	require.NoError(t, err)
++	require.Equal(t, caches[3].ID, latest.ID)
++}
+--- a/pkg/artifactcache/handler_test.go
++++ b/pkg/artifactcache/handler_test.go
+@@ -20,7 +20,7 @@
+ 
+ func TestHandler(t *testing.T) {
+ 	dir := filepath.Join(t.TempDir(), "artifactcache")
+-	handler, err := StartHandler(dir, "", "", 0, nil)
++	handler, err := StartHandler(dir, "", "127.0.0.1", 0, nil)
+ 	require.NoError(t, err)
+ 
+ 	base := fmt.Sprintf("%s%s", handler.ExternalURL(), apiPath)
+@@ -623,7 +623,7 @@
+ 
+ func TestHandler_gcCache(t *testing.T) {
+ 	dir := filepath.Join(t.TempDir(), "artifactcache")
+-	handler, err := StartHandler(dir, "", "", 0, nil)
++	handler, err := StartHandler(dir, "", "127.0.0.1", 0, nil)
+ 	require.NoError(t, err)
+ 
+ 	defer func() {
+@@ -732,7 +732,7 @@
+ 
+ func TestHandler_UnauthorizedAccess(t *testing.T) {
+ 	dir := filepath.Join(t.TempDir(), "artifactcache")
+-	handler, err := StartHandler(dir, "", "", 0, nil)
++	handler, err := StartHandler(dir, "", "127.0.0.1", 0, nil)
+ 	require.NoError(t, err)
+ 	defer handler.Close()
+ 

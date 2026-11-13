@@ -48,3 +48,33 @@ upload/download ZIP-артефакта (`upload-artifact@v7`, `download-artifact
 Не исправляйте эту ошибку подменой cached actions или ручным изменением
 заданий на Drive. При переходе на официальный исправленный релиз снова
 проверьте runtime и обновите capabilities перезапуском worker.
+
+## Бессрочный локальный кеш зависимостей
+
+Дополнительный патч [act-v0.2.89-cache-forever.patch](../tools/act-v0.2.89-cache-forever.patch)
+применяется к тем же исходникам v0.2.89 после PR6115:
+
+```bash
+git apply --check "$GDI_SOURCE/tools/act-v0.2.89-cache-forever.patch"
+git apply "$GDI_SOURCE/tools/act-v0.2.89-cache-forever.patch"
+CGO_ENABLED=0 go build -trimpath -ldflags '-X main.version=0.2.89' \
+  -o ../act-v0.2.89-pr6115-cache-forever .
+```
+
+GDI передаёт процессу act `ACT_CACHE_KEEP_FOREVER=1`. В этой сборке это отключает
+возрастную очистку завершённых записей и удаление старых дубликатов; удаление
+заброшенных незавершённых uploads сохраняется. Формат кеша/bolt.db не меняется.
+Старый act переменную игнорирует: одного обновления GDI недостаточно.
+Для отдельного запуска новой сборки переменную нужно задать явно.
+
+Сначала завершите текущий CI и доставку результатов; затем укажите новый бинарник
+в worker.json и явно перезапустите worker. SHA256 act входит в execution revision.
+Не заменяйте исполняемый файл активного runner: worker проверяет его SHA.
+Go regression test TestCompletedCacheKeptForever включён в дополнительный patch;
+его запуск требует отдельного разрешения оператора, как и тесты GDI.
+
+В Chatter workflow добавлен restore-keys по той же OS/архитектуре/точной версии
+Python, без hash файлов. Primary key сохраняется. Ранее сохранённые зависимости
+доступны после изменения workflow/platformio.ini; разные версии Python не смешиваются.
+Это относится к сохранённому cache archive, а не к любым файлам внутри ещё не
+завершившегося job. Удалённый раньше кеш автоматически не восстанавливается.
