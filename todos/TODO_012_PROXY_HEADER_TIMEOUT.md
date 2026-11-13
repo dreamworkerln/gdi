@@ -72,3 +72,19 @@ Implementation DONE; Validation для этого изменения NOT RUN (te
 active/running, MainPID=684151. Tests не запускались; ast.parse и diff --check PASS.
 После проверки diff оператор отдельно запросил commit всех изменений.
 Push/deploy этой правки не выполнялись; тесты не запускались по указанию.
+
+## Увеличение до 300 s (2026-11-13)
+
+После успешного push upload job занял 180.05 s (16:20:13.838–16:23:13.886),
+ошибок таймаута не было; точный запас HTTP response-header timeout из лога
+не определяется. Оператор запросил timeout 300 s, commit, без тестов.
+Defaults CLI/RC/worker и локальный worker config обновляются до 300 s,
+connect timeout остаётся 20 s. RC metadata deadline по прежней формуле 330 s.
+Предыдущее разрешение restart после изменения timeout сохраняется.
+Tests NOT RUN по указанию; проверка syntax/diff отдельно. Git push не разрешён.
+
+Worker config обновлён атомарно, backup:
+/tmp/gdi-worker-before-timeout300-20261113.json (0600).
+Restart выполнен, active/running, PID 691090. ast.parse/diff --check PASS;
+тесты не запускались. В commit включены и ранее незафиксированные записи
+реального cache restore TODO_015, как предписывает политика commit всех изменений.

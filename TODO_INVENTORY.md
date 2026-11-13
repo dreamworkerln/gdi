@@ -22,16 +22,16 @@
 | [TODO_009](todos/TODO_009_PUBLICATION_CHECKPOINTS.md) | Ограниченная активная цепочка, checkpoints и архив manifests | IMPLEMENTED; implementation DONE локально; test.sh: 490 tests, 485 PASS / 5 opt-in SKIP, 325.931 s; Docker/service и реальный connector acceptance открыты; deploy/активация/рестарт не выполнялись |
 | [TODO_010](todos/TODO_010_AGENT_SINGLE_EXCHANGE.md) | Один export для pull, один inbox ZIP для push и квитанция worker | IMPLEMENTED; ZIP handler исправлен; test.sh 507: 502 PASS / 5 opt-in SKIP, 378.432 s, exit 0; service/реальный Drive acceptance открыты, deploy не выполнялся |
 | [TODO_011](todos/TODO_011_UNIFIED_PACKET_PROTOCOL.md) | Общий packet protocol v4 для CLI/агента/worker без read-back | IMPLEMENTED локально; test.sh 528: 523 PASS / 5 opt-in SKIP, 391.008 s, exit 0; Git commit разрешён оператором; real Drive/service acceptance открыты, deploy/миграция не выполнялись |
-| [TODO_012](todos/TODO_012_PROXY_HEADER_TIMEOUT.md) | Header timeout и автоматический fallback на env proxy | IMPLEMENTED; 2026-11-13 defaults 20/180 s, RC metadata +30 s; новые tests не запускались по указанию; исторический test.sh 527 PASS / 5 SKIP сохранён в задаче |
+| [TODO_012](todos/TODO_012_PROXY_HEADER_TIMEOUT.md) | Header timeout и автоматический fallback на env proxy | IMPLEMENTED; 2026-11-13 defaults 20/300 s, RC metadata +30 s; новые tests не запускались по указанию; исторический test.sh 527 PASS / 5 SKIP сохранён в задаче |
 | [TODO_013](todos/TODO_013_RCLONE_PACING_LOGS.md) | Лимиты rclone, постоянные логи, inbox backoff | IMPLEMENTED; полный повтор 539 tests: 534 PASS / 5 opt-in SKIP, 346.441 s; commit и запуск worker разрешены, публикация оператором отдельно |
 
 | [TODO_014](todos/TODO_014_LOCAL_FETCH_BARRIER.md) | Локальный barrier перед fetch/pull/status | IMPLEMENTED; status/s включены; полный прогон 572 tests: 567 PASS / 5 opt-in SKIP, 410.380 s; commit разрешён, требуется restart |
 
-| [TODO_015](todos/TODO_015_PERMANENT_CI_CACHE.md) | Бессрочный act cache и fallback Chatter workflow | IMPLEMENTED локально; Go cache/artifacts PASS; полный GDI 568 PASS / 5 SKIP, 419.373 s; worker переключён и запущен; Chatter aed88568, push оператором |
+| [TODO_015](todos/TODO_015_PERMANENT_CI_CACHE.md) | Бессрочный act cache и fallback Chatter workflow | IMPLEMENTED локально; Go cache/artifacts PASS; полный GDI 568 PASS / 5 SKIP, 419.373 s; worker переключён; real fallback restore PASS; CI FAIL на старом test contract, исправлен локально (65 PASS); новый save/полный CI открыты |
 
 ## Следующие действия
 
-Текущий запрос — TODO_012: поднять timeouts до 20/180 s без тестов и перезапустить worker.
+Текущий запрос — TODO_012: поднять timeouts до 20/300 s без тестов и перезапустить worker.
 
 Предыдущий запрос — TODO_015: отключить протухание завершённого act cache и добавить fallback ключ.
 Предыдущий CI завершился TIMEOUT и доставлен. По указанию оператора worker

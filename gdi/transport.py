@@ -48,7 +48,7 @@ class Rclone:
         error = None
         try:
             return self.network.run(lambda route: run(["rclone", *args, *flags(self.options), "--contimeout", str(self.options.get("connect_timeout_seconds", 20)) + "s",
-                        "--timeout", str(self.options.get("timeout_seconds", 180)) + "s",
+                        "--timeout", str(self.options.get("timeout_seconds", 300)) + "s",
                         "--retries", str(self.options.get("retries", 1)),
                         "--low-level-retries", str(self.options.get("low_level_retries", 1))], allowed=allowed,
                        environment=self.network.environment(route),

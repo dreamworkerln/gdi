@@ -201,7 +201,7 @@ def global_config(config):
     options = config.setdefault("transport", {})
     if not isinstance(options, dict) or set(options) - {"connect_timeout_seconds", "timeout_seconds", "retries", "low_level_retries", "tpslimit"}:
         raise GdiError("invalid rclone transport options")
-    for key, default in (("connect_timeout_seconds", 20), ("timeout_seconds", 180)):
+    for key, default in (("connect_timeout_seconds", 20), ("timeout_seconds", 300)):
         options[key] = seconds(options.get(key, default))
     options["tpslimit"] = seconds(options.get("tpslimit", 1))
     for key in ("retries", "low_level_retries"):

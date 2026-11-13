@@ -88,7 +88,7 @@ class RcServer:
         environment.update(RCLONE_RC_USER='gdi', RCLONE_RC_PASS=self.password)
         args = [self.executable, 'rcd', *flags(self.options), '--rc-addr', str(self.path), '--rc-serve',
                 '--contimeout', str(self.options.get('connect_timeout_seconds', 20)) + 's',
-                '--timeout', str(self.options.get('timeout_seconds', 180)) + 's',
+                '--timeout', str(self.options.get('timeout_seconds', 300)) + 's',
                 '--retries', str(self.options.get('retries', 1)),
                 '--low-level-retries', str(self.options.get('low_level_retries', 1)),
                 '--rc-server-read-timeout', '0', '--rc-server-write-timeout', '0']
@@ -263,7 +263,7 @@ class RcServer:
         # transfer progress/idle deadlines are enforced by rclone itself.
         timeout = self.timeout
         if timeout is None and route not in ('/sync/copy', '/operations/copyfile'):
-            timeout = max(180, self.options.get('timeout_seconds', 180) + 30)
+            timeout = max(180, self.options.get('timeout_seconds', 300) + 30)
         connection = UnixHTTP(self.path, timeout)
         status, error = None, None
         try:

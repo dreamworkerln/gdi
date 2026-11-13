@@ -111,3 +111,20 @@ SHA256 подтверждён. Backup /tmp/gdi-act-forever/worker-before-switch.
 Старый act не перезаписан. Push/deploy/runtime публикация не выполнялись.
 Новая политика действует для последующих запусков act; end-to-end restore/save
 в новом CI ещё не проверено. Workflow fallback требует публикации пользователем.
+
+## Реальный restore и исправление CI contract
+
+По отдельному запросу оператора отправлен job 22c010444b3045b893cee32839f52b97,
+ref dev_chat_binary, head dc98f00f86f977f6469e3b9a698bad4620791db5.
+2026-11-13 16:16:29 MSK: Cache restored successfully, restored key
+chatter-qa-linux-x64-py-3.12.15-075ed32f07a35bd7477017f489bb2dd164312157a47154aa3fd6a8948e272f11.
+Fallback restore реальным act подтверждён. Job затем FAIL в worker-tests:
+старый chatter/ci/test_ci_contract.py запрещал restore-keys. Это пропущенная
+при изменении workflow contract-проверка. Исправлена на позитивный контракт:
+primary key содержит hash, единственный fallback сохраняет OS/arch/exact Python.
+Репозиторий Chatter, dev_chat_binary; исправление затем закоммичено 363d4552
+и опубликовано оператором: push завершился 16:23:18 MSK без повторного запуска.
+Локальная проверка python3 -m unittest discover -s ci -p 'test_*.py' -v
+с require_escalated: 65 tests за 1.609 s, OK; лог
+/tmp/chatter-cache-contract-fixed-20261113.log. Повторный Drive CI не отправлялся.
+Новая запись cache/save и полное прохождение прошивки остаются открыты.
