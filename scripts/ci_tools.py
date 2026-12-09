@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 import zipfile
 
 
@@ -37,7 +37,8 @@ def install(name, version, root, architecture):
     # Publish only a complete executable whose actual version was checked.
     with tempfile.TemporaryDirectory(prefix='.install-', dir=target.parent) as temporary:
         pending = Path(temporary) / name
-        with urlopen(url, timeout=120) as response:
+        request = Request(url, headers={"User-Agent": "GDI-CI/1.0"})
+        with urlopen(request, timeout=120) as response:
             data = io.BytesIO(response.read())
         with pending.open('wb') as output:
             if name == 'act':
