@@ -1,6 +1,6 @@
 """Read the latest started job's local console without worker or remote access."""
 
-from contextlib import closing
+from contextlib import closing, contextmanager
 import json
 from pathlib import Path
 import sqlite3
@@ -29,24 +29,32 @@ def started(spool):
     return False
 
 
-def latest_job(config):
+@contextmanager
+def local_ledger(config):
     root = Path(config['state_dir']) / config['worker_id']
     ledger = root / 'ledger.sqlite3'
-    if ledger.is_file():
-        try:
-            # Do not acquire the worker lock, create a database, or migrate it.
-            with closing(sqlite3.connect(ledger.resolve().as_uri() + '?mode=ro', uri=True)) as db:
-                jobs = db.execute('SELECT job_id FROM jobs ORDER BY sequence DESC').fetchall()
-        except sqlite3.Error as exc:
-            raise GdiError('cannot read local worker ledger: ' + str(exc)) from exc
-        for (job_id,) in jobs:
-            if not hex_value(job_id, 32):
-                raise GdiError('invalid job ID in local worker ledger')
-            spool = root / 'jobs' / job_id
-            if started(spool):
-                return job_id, spool
-    raise GdiError('no locally started jobs for worker ' + config['worker_id'])
+    if not ledger.is_file():
+        yield root, None
+        return
+    try:
+        # Do not acquire the worker lock, create a database, or migrate it.
+        with closing(sqlite3.connect(ledger.resolve().as_uri() + '?mode=ro', uri=True)) as db:
+            yield root, db
+    except sqlite3.Error as exc:
+        raise GdiError('cannot read local worker ledger: ' + str(exc)) from exc
 
+
+def latest_job(config):
+    with local_ledger(config) as (root, db):
+        if db is not None:
+            jobs = db.execute('SELECT job_id FROM jobs ORDER BY sequence DESC').fetchall()
+            for (job_id,) in jobs:
+                if not hex_value(job_id, 32):
+                    raise GdiError('invalid job ID in local worker ledger')
+                spool = root / 'jobs' / job_id
+                if started(spool):
+                    return job_id, spool
+    raise GdiError('no locally started jobs for worker ' + config['worker_id'])
 
 def tail_start(handle, end, lines):
     """Find the history boundary in bounded blocks, preserving partial lines."""

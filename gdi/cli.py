@@ -51,7 +51,7 @@ def print_interruption(args):
         message = 'gdi: ' + args.command + ' interrupted'
     elif args.command == 'pull':
         message = 'gdi: pull interrupted; inspect git status before retrying'
-    elif args.command == 'worker' and (args.operation == 'logs' or
+    elif args.command == 'worker' and (args.operation in ('logs', 'top') or
                                       args.operation == 'job' and args.job_operation == 'logs'):
         message = 'gdi: log following stopped'
     else:
@@ -415,6 +415,8 @@ Use gdi COMMAND --help for command options; gdi -v/--version shows version and e
             sub.add_argument('-n', '--lines', type=nonnegative_count, default=100,
                              help='show the last N entries (default: 100; 0 shows only new entries with --follow)')
             sub.add_argument('-b', '--boot', action='store_true', help='show only entries from the current boot')
+    top = worker_ops.add_parser('top', help='watch recent local CI jobs and their consoles')
+    top.add_argument('--config', default='~/.config/gdi/worker.json')
     job = worker_ops.add_parser('job', help='inspect locally executed jobs')
     job_ops = job.add_subparsers(dest='job_operation', required=True)
     job_logs = job_ops.add_parser('logs', help='show or follow the latest started job console without Drive')
@@ -466,7 +468,7 @@ def main(argv=None):
             code = 1
             try:
                 if args.command in ('agent', 'alias', 'init') or (args.command == 'worker' and args.operation in
-                                              ('start', 'restart', 'status', 'stop', 'logs', 'job')):
+                                              ('start', 'restart', 'status', 'stop', 'logs', 'job', 'top')):
                     code = execute(args)
                 else:
                     from .rc_transport import TransportSession
@@ -594,6 +596,9 @@ def execute(args, *, transport_factory=None):
             if args.operation == 'logs':
                 return service.logs(lines=args.lines, follow=args.follow, boot=args.boot)
             from .worker_config import load_config
+            if args.operation == 'top':
+                from .worker_top import top
+                return top(load_config(args.config))
             if args.operation == 'job':
                 from .worker_job_logs import logs
                 return logs(load_config(args.config), lines=args.lines, follow=args.follow)
