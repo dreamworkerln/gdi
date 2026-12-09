@@ -44,7 +44,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_ci_cancel tests.test_ag
 
 На настоящем Drive отдельно проверяйте разрешённый изолированный проект с
 двумя разными worker_id, актуальным gdi на обоих host и у агента. Используйте
-команды из [agent.md](agent.md) либо [ci.md](ci.md), сохраняйте job IDs и планы.
+команды из [agent.md](../user/agent.md) либо [ci.md](../user/ci.md), сохраняйте job IDs и планы.
 Пройдите сценарий отмены offline A, явной замены на B и последующего возвращения
 A, затем сценарий отмены во время доставки результата. Проверяйте полный
 CANCELLED старой попытки, результат новой и отсутствие повторного запуска старой;
@@ -73,7 +73,7 @@ profiles/revisions/меток/platforms и агентского snapshot без 
 Старый heartbeat не изменяет RUNNING и не помечает проверенный PASS устаревшим.
 
 Для проверки на настоящих двух host используйте отдельный разрешённый проект,
-обновлённые workers и одного coordinator по [scheduling.md](scheduling.md).
+обновлённые workers и одного coordinator по [scheduling.md](../admin/scheduling.md).
 Повтор без подтверждения остановки разрешайте только для повторяемого CI.
 Эти fixtures не подтверждают работу распределённой блокировки на Drive.
 
@@ -136,7 +136,7 @@ capabilities и CI artifacts. Она сохраняется для ручной 
 
 После проверки foreground runner настройте отдельный постоянный host config,
 абсолютные act/Python/rclone paths и dedicated Drive root. Команды установки и
-настройки user service: [worker.md](worker.md), [INSTALL.md](../INSTALL.md).
+настройки user service: [worker.md](../admin/worker.md), [INSTALL.md](../admin/INSTALL.md).
 На машине владельца требуется подтвердить:
 
 1. `worker check --runtime`, доступ к Drive и capabilities в нужном root.
@@ -147,7 +147,7 @@ capabilities и CI artifacts. Она сохраняется для ручной 
 
 User service, linger и reboot меняют состояние реального host. Автоматические
 fixtures не объявляют эти проверки выполненными. Итоговый статус сохраняется в
-[TODO.md](../TODO.md) с версиями, командами и фактическими результатами.
+[TODO.md](../../TODO.md) с версиями, командами и фактическими результатами.
 
 Для уже установленной **отдельной acceptance-службы** есть opt-in проверки.
 В её config должны быть Docker platform и `secret_names: ["GDI_FIXTURE_SECRET"]`,

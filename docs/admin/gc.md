@@ -1,6 +1,6 @@
 # Явный GC пакетов v4 и исторический bundle GC
 
-В GDI 0.8 обычный GC работает с packets/ и heads/: [контракт v4](agent-exchange.md).
+В GDI 0.8 обычный GC работает с packets/ и heads/: [контракт v4](../development/agent-exchange.md).
 `--keep-checkpoints N` сохраняет N последних пакетов ветки; CI и work references
 также защищают свои пакеты. Импортированные work refs могут быть явно retired
 через --keep-imported. --apply требует --quiescent. Push/worker не вызывают GC.
@@ -145,4 +145,4 @@ artifacts и локальный spool этим GC не очищаются. Их 
 той же согласованной паузы. Это отдельный согласованный lifecycle: в нём manifests
 выбранной work-ветки и её пустая папка на Drive удаляются после tombstone; нужные
 CI chains архивируются и bundles сохраняются. Полный контракт, активация и recovery:
-[work.md](work.md). Ordinary branches и CI artifacts не удаляются.
+[work.md](../user/work.md). Ordinary branches и CI artifacts не удаляются.

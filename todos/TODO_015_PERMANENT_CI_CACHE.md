@@ -52,7 +52,7 @@ incomplete cleanup, Python regression на передачу host policy. Тес�
 
 Go 1.27.4 linux/amd64 взят с go.dev/dl, официальный SHA256:
 7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840.
-Исходный act tar SHA256 совпал с закреплённым в docs/act-compatibility.md.
+Исходный act tar SHA256 совпал с закреплённым в docs/admin/act-compatibility.md.
 PR6115 и cache-forever patches применены. Build с CGO_ENABLED=0,
 GOTOOLCHAIN=local, trimpath, main.version=0.2.89 завершился exit 0.
 Лог /tmp/gdi-act-forever/build.log; build-exit-code рядом.

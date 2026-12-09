@@ -62,7 +62,7 @@ Job `status.json` и worker `status.json` mutable advisory. Поля job status:
 `queue_length`, `profile_revisions`, `labels`, `platforms` (shared inbox).
 Busy snapshot сохраняет job/run/request identity и timestamp захваченного job heartbeat;
 idle snapshot имеет свежий timestamp без job identity. Политика доступности и переноса:
-[scheduling.md](scheduling.md). Старые worker snapshots годятся для диагностики,
+[scheduling.md](../admin/scheduling.md). Старые worker snapshots годятся для диагностики,
 но не подтверждают доступность для автоматического выбора.
 
 Клиент вычисляет диагностический `heartbeat` (состояние свежести, возраст, порог)

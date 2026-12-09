@@ -60,7 +60,7 @@ SHA256, неизменяемые файлы публикаций и `verified: t
 настроенный rclone; для CI дополнительно нужны act и Docker. Агент получает
 и обновляет готовый `gdi.pyz` из папки runtime/ на Drive без установки пакетов и rclone.
 
-Первоначальная настройка описана в [INSTALL.md](INSTALL.md). После установки
+Первоначальная настройка описана в [INSTALL.md](docs/admin/INSTALL.md). После установки
 и настройки rclone новый проект публикуется так:
 
 ```bash
@@ -84,11 +84,11 @@ Git-проекта выполните `gdi init` в его корне; для п
 gdi clone gdrive:gdi/my-project my-project-copy --branch main
 ```
 
-Агенту с коннектором нужна [инструкция для агента](docs/agent.md): она описывает
+Агенту с коннектором нужна [инструкция для агента](docs/user/agent.md): она описывает
 получение runtime и общий packet protocol v4 в GDI 0.8. Pull получает указатель
 и один пакет; push агента загружает один пакет в inbox, worker перемещает его
 без повторной загрузки данных. Операторский push использует тот же пакет. Подтверждение приходит отдельной квитанцией. Поиск Drive ID
-при первом подключении требует дополнительных вызовов. [Контракт обмена](docs/agent-exchange.md).
+при первом подключении требует дополнительных вызовов. [Контракт обмена](docs/development/agent-exchange.md).
 
 После CI в той же ветке можно получить выбранный PASS в чистую рабочую копию:
 
@@ -99,14 +99,14 @@ gdi pull drive --passed --job JOB_ID --profile full
 Команда применяет точный проверенный SHA через fast-forward. Обычный `gdi pull`
 получает опубликованную вершину ветки без проверки PASS. Законченную work-ветку
 оператор принимает через `gdi import`: это отдельный squash workflow, описанный
-в [docs/work.md](docs/work.md). PASS исходного checkpoint не становится
+в [docs/user/work.md](docs/user/work.md). PASS исходного checkpoint не становится
 автоматически PASS нового squash-коммита.
 
 В GDI 0.6 full-публикации поддерживают контрольные точки метаданных и архив
 manifests: новая среда читает короткий активный участок вместо всей истории push.
 Ручной `push -f` и автоматический интервал используют один механизм. Для
 существующих remote требуется явное включение после обновления всех клиентов:
-[протокол и активация](docs/protocol.md#publication-checkpoints-v1-gdi-06).
+[протокол и активация](docs/development/protocol.md#publication-checkpoints-v1-gdi-06).
 Git-коммиты, SHA и Repository ID сохраняются, squash для этого не нужен.
 
 ## Консоль CI на машине worker
@@ -140,28 +140,27 @@ worker доступен отдельно через `gdi worker logs --follow`.
 
 ## Документация
 
-- [INSTALL.md](INSTALL.md) — установка, Google OAuth, rclone и первый запуск worker.
-- [QUICKSTART.md](QUICKSTART.md) — повседневные команды для человека.
-- [docs/agent.md](docs/agent.md) — канонический workflow агента с Drive-коннектором.
-- [docs/snapshot-builder.md](docs/snapshot-builder.md) — сборка агентского snapshot из ответов коннектора и отказы адаптера.
-- [docs/cli.md](docs/cli.md) — подробный справочник CLI, алиасы, обмен и публикация GDI.
-- [docs/ci.md](docs/ci.md) — отправка на CI, наблюдение, отмена и получение PASS через CLI.
-- [docs/worker.md](docs/worker.md) — настройка и обслуживание постоянного worker.
-- [docs/work.md](docs/work.md) — work checkpoints, операторский импорт и хранение истории.
-- [docs/scheduling.md](docs/scheduling.md) — выбор worker и политика повторных попыток.
-- [docs/gc.md](docs/gc.md) — ручная очистка старых bundles.
-- [docs/profiling.md](docs/profiling.md) — измерение задержек и журнал rclone.
-- [ARCHITECTURE.md](ARCHITECTURE.md), [Git-протокол](docs/protocol.md),
-  [CI-протокол](docs/ci-protocol.md) и [inbox](docs/inbox.md) — устройство и контракты.
-- [docs/acceptance.md](docs/acceptance.md) — проверки реализации;
-  [TODO_INVENTORY.md](TODO_INVENTORY.md) — текущие инженерные задачи.
+### Пользователь GDI
+
+- [Быстрый старт](docs/user/QUICKSTART.md), [справочник CLI](docs/user/cli.md) и [CI через CLI](docs/user/ci.md).
+- [Агент с Drive-коннектором](docs/user/agent.md), [подготовка и запуск CI для агента](docs/user/agent-reference.md) и [work-операции](docs/user/work.md).
+
+### Администратор
+
+- [Установка и подключение Drive](docs/admin/INSTALL.md), [эксплуатация worker](docs/admin/worker.md) и [совместимость act](docs/admin/act-compatibility.md).
+- [Планирование CI](docs/admin/scheduling.md), [очистка](docs/admin/gc.md) и [выпуск runtime на Drive](docs/admin/deploy.md).
+
+### Разработчик GDI
+
+- [Архитектура](docs/development/ARCHITECTURE.md), [Git-обмен](docs/development/agent-exchange.md), [CI-протокол](docs/development/ci-protocol.md) и [inbox](docs/development/inbox.md).
+- [Сборщик snapshot](docs/development/snapshot-builder.md), [профилирование](docs/development/profiling.md), [тестирование](docs/development/testing.md), [приёмочные проверки](docs/development/acceptance.md) и [инженерные задачи](TODO_INVENTORY.md).
 
 ## Границы применения
 
 Запись в одну ветку должна быть последовательной: распределённой блокировки
 и атомарного Git push через Drive нет. Force push, tags, удаление обычных веток,
 shallow/partial clones, публикация submodules и LFS pointers не поддерживаются.
-Подробности и правила восстановления — в [справочнике](docs/cli.md#ограничения).
+Подробности и правила восстановления — в [справочнике](docs/user/cli.md#ограничения).
 
 SHA256 не подтверждает авторство. Папка Drive и исполняемые workflows должны быть
 доверенными: worker запускает код проекта с доступом к Docker Engine.

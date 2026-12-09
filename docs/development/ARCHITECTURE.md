@@ -2,9 +2,9 @@
 
 Реализованы Git protocol v3 и CI protocol v1/v2. Обычный обмен работает без worker;
 автономный CI требует один раз настроенного host. Python 3.10.12, стандартная
-библиотека, внешние Git/rclone; для GitHub Actions — act/Docker. Человеческий workflow: [QUICKSTART.md](QUICKSTART.md),
-инструкция агенту с Drive-коннектором: [docs/agent.md](docs/agent.md),
-CI через обычный CLI с rclone: [docs/ci.md](docs/ci.md).
+библиотека, внешние Git/rclone; для GitHub Actions — act/Docker. Человеческий workflow: [QUICKSTART.md](../user/QUICKSTART.md),
+инструкция агенту с Drive-коннектором: [docs/user/agent.md](../user/agent.md),
+CI через обычный CLI с rclone: [docs/user/ci.md](../user/ci.md).
 
 ## Поток данных
 
@@ -72,7 +72,7 @@ capabilities/heartbeat, окружению и нагрузке. Локальны
 Immutable claim не является распределённой блокировкой; exactly-once не заявляется.
 Supervisor сохраняет отмену, цепочку попыток и immutable successor до новой inbox;
 конфликты независимых coordinators вызывают отказ. Политики, агентские snapshots
-и границы координации: [docs/scheduling.md](docs/scheduling.md).
+и границы координации: [docs/admin/scheduling.md](../admin/scheduling.md).
 Read/write доступ к папке Drive означает доверие участнику;
 SHA256 проверяет целостность, не авторство.
 
@@ -113,7 +113,7 @@ Worker и читатель сохраняют проверенную отмен�
 до отмены. Если результат уже сохранён локально, исходные immutable файлы остаются
 историей, полный CANCELLED публикуется отдельным комплектом в `cancelled/`.
 Восстановление продолжает доставку и подтверждение inbox без повторного CI.
-Схемы и исключение для legacy withdrawal: [docs/ci-protocol.md](docs/ci-protocol.md).
+Схемы и исключение для legacy withdrawal: [docs/development/ci-protocol.md](ci-protocol.md).
 
 `wait`: PASS → 0, другой terminal/ошибка gdi → 1, аргументы → 2, timeout ожидания → 124,
 Ctrl+C → 130. JSON ошибки содержит `kind: GDI_ERROR`, а terminal outcome — `state`.
@@ -156,7 +156,7 @@ durable artifacts/log/final-status/result → один пакет → read-back 
 ledger PUBLISHED → удаление конкретной записи inbox. Сетевой retry повторяет доставку,
 не исполнение. При lost acknowledgement ledger предотвращает повтор CI.
 Legacy config/request v1 с per-repository queues сохраняется для обновления установок.
-Схемы: [docs/inbox.md](docs/inbox.md), [docs/ci-protocol.md](docs/ci-protocol.md).
+Схемы: [docs/development/inbox.md](inbox.md), [docs/development/ci-protocol.md](ci-protocol.md).
 
 ## История и исполнение
 
@@ -224,7 +224,7 @@ KillMode=mixed, TimeoutStopSec=120, stdout/stderr в journal. Явная install
 запрещает новые jobs, текущий заканчивается до системного deadline; форсированное
 прерывание будет диагностировано при restart. Foreground вне systemd при SIGKILL
 имеет ограничения очистки orphan descendants. STOP markers не используются.
-Подробнее: [docs/worker.md](docs/worker.md).
+Подробнее: [docs/admin/worker.md](../admin/worker.md).
 
 ## GC и границы релиза
 
@@ -242,14 +242,14 @@ CI snapshot перепроверяется после восстановлени
 Реальный Google Drive/host service проверяется отдельно в разрешённом окружении.
 
 Следующие этапы: CI retention/local spool quotas, оптимизация listings/changes API,
-дальнейшая изоляция исполнения. Ограничения и оставшиеся проверки: [TODO.md](TODO.md).
+дальнейшая изоляция исполнения. Ограничения и оставшиеся проверки: [TODO.md](../../TODO.md).
 
 ## Work lifecycle — текущая реализация
 
 Agent work использует общий work validator и неизменённый publication core; сетевого
 клиента внутри agent_work нет. Operator import использует Exchange для восстановления
 и публикации, native Git для three-way merge и отдельный временный worktree.
-Подробности и текущие validation/retention ограничения: [docs/work.md](docs/work.md).
+Подробности и текущие validation/retention ограничения: [docs/user/work.md](../user/work.md).
 Work lifecycle включён по умолчанию при `remote create` нового пустого remote;
 на существующих remote включается явно после обновления всех клиентов. Retirement удаляет
 папку work ref, сохраняя необходимые CI chains в metadata archive; общий GC snapshot

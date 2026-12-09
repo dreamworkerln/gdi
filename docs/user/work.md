@@ -9,7 +9,7 @@ Work workflow — отдельный согласуемый режим, а не 
 Назначение Work-ID само по себе такого разрешения не даёт. Без согласия
 используются обычные Git-коммиты в выбранной ветке и обычный обмен без squash;
 Work-ID для этого не нужен. Правила разрешений описаны в
-[инструкции агента](agent.md#правила-работы).
+[инструкции агента](agent.md#разрешения-и-ветка).
 `work_version:1` включает возможности lifecycle, но не назначает workflow задачи.
 
 Work-ID назначает оператор/coordinator; он уникален в логическом GDI-репозитории,
@@ -185,7 +185,7 @@ CI results/artifacts не удаляются этим collector. Их отдел
 ## Validation и публикация
 
 Software checks и exact checkpoint/evidence записываются в
-[TODO_004](../todos/TODO_004_WORK_CHECKPOINT_IMPORT_RETENTION.md).
+[TODO_004](../../todos/TODO_004_WORK_CHECKPOINT_IMPORT_RETENTION.md).
 Обычный workflow/unit discovery подбирает новые tests; real Drive/service acceptance
 не запускается автоматически. Обновление `gdi.pyz` и runtime/agent.md требует отдельно
 запрошенного commit/push/deploy. Изменение исходной инструкции само runtime не обновляет.

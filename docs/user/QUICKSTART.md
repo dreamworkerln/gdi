@@ -5,14 +5,14 @@ gdi переносит commits через Google Drive и запускает CI 
 commit. Ваш рабочий каталог при этом не меняется.
 
 Полная первоначальная настройка Python, rclone, Google OAuth и worker:
-[INSTALL.md](INSTALL.md). Здесь предполагается, что она уже выполнена.
+[INSTALL.md](../admin/INSTALL.md). Здесь предполагается, что она уже выполнена.
 `drive` — подключение gdi, `gdrive:` — подключение rclone, `user-host` — ID worker,
 `full` — общее имя исполнения workflows; команды берутся из `.github/workflows`
 проверяемого commit. Замените имена и пути в примерах своими.
 
 Для измерения задержек: `gdi push drive --profile-log PATH --progress`.
 Журнал содержит каждый вызов rclone, этапы и итоговое время;
-подробности — [docs/profiling.md](docs/profiling.md).
+подробности — [docs/development/profiling.md](../development/profiling.md).
 Прогресс этапов и передачи байтов/процента/скорости доступен без профилирования;
 `--progress` включает его, `--no-progress` отключает.
 
@@ -28,7 +28,7 @@ gdi alias list
 ```
 
 Алиасы хранятся в `~/.config/gdi/aliases.ini` (либо
-`$XDG_CONFIG_HOME/gdi/aliases.ini`). Подробности: [справочник CLI](docs/cli.md#пользовательские-алиасы).
+`$XDG_CONFIG_HOME/gdi/aliases.ini`). Подробности: [справочник CLI](cli.md#пользовательские-алиасы).
 
 ## Один раз для проекта
 
@@ -68,9 +68,9 @@ gdi remote add drive gdrive:gdi/my-project --repository-id REPOSITORY_ID
 ## Один раз для CI host
 
 На компьютере, который будет выполнять CI, настройте `~/.config/gdi/worker.json`
-по [примеру](examples/worker.json): `config_version: 2`, `worker_id: "user-host"`,
+по [примеру](../../examples/worker.json): `config_version: 2`, `worker_id: "user-host"`,
 общий `remote_url: "gdrive:gdi"`. Новые проекты и ветки не требуют изменения config.
-Установите act **v0.2.89** и Docker по [INSTALL.md](INSTALL.md); для act и Docker
+Установите act **v0.2.89** и Docker по [INSTALL.md](../admin/INSTALL.md); для act и Docker
 в config можно указать абсолютные пути. Пользователь службы должен иметь доступ
 к Docker, а rclone — к указанному Drive root.
 
@@ -99,7 +99,7 @@ systemctl --user status gdi-worker.service
 Установка не запускает службу до `worker start`; start также включает её автозапуск
 при старте user manager. Служба не читает `.bashrc`: PATH, proxy, secrets и нестандартный
 `RCLONE_CONFIG` настраиваются через unit override/EnvironmentFile.
-Подробности и работа после выхода из аккаунта через linger: [docs/worker.md](docs/worker.md).
+Подробности и работа после выхода из аккаунта через linger: [docs/admin/worker.md](../admin/worker.md).
 
 Каждый host общего root должен иметь **свой worker_id**. Два host с одинаковым ID
 не защищены локальным lock от одновременного исполнения. Каждый запрос адресуется
@@ -114,7 +114,7 @@ READY на Drive не доказывают, что компьютер сейча
 
 Для переносимого CI можно опустить `--worker`; `gdi ci workers drive --json`
 покажет кандидатов. Выбор по загрузке, round robin, закрепление host и автоматические
-таймауты описаны в [docs/scheduling.md](docs/scheduling.md). После отправки:
+таймауты описаны в [docs/admin/scheduling.md](../admin/scheduling.md). После отправки:
 
 ```bash
 gdi ci supervise drive JOB_ID --policy examples/ci-portable.json --watch --json
@@ -173,7 +173,7 @@ Dirty worktree не меняет состояние публикации committ
 На Drive имена каталогов читаемы: `branches/main/`, `branches/dev/`.
 Для `feature/login` используется `branches/feature%2Flogin/`, а `%` кодируется `%25`.
 Git exchange protocol v3 и local config v2 требуют пересоздания старых подключений;
-инструкция перехода — [INSTALL.md](INSTALL.md).
+инструкция перехода — [INSTALL.md](../admin/INSTALL.md).
 
 ## История публикаций
 
@@ -336,12 +336,12 @@ result будет доставлен без повторного исполне�
 `ci/jobs/JOB_ID/cancelled/`. Для старого worker `ci cancel --withdraw` снимает
 точное уведомление, но не доказывает остановку и не разрешает retry активного CI.
 Автоматический перенос по таймауту включается отдельной политикой
-[supervisor](docs/scheduling.md); автоматическая очистка spool пока не реализована.
-Подробности — [docs/ci.md](docs/ci.md); команды агента — [docs/agent.md](docs/agent.md).
+[supervisor](../admin/scheduling.md); автоматическая очистка spool пока не реализована.
+Подробности — [docs/user/ci.md](ci.md); команды агента — [docs/user/agent.md](agent.md).
 
 Не удаляйте ledger/spool worker для «разблокировки»: они нужны для восстановления.
 При задержке результата смотрите journal службы: завершение CI и доставка/проверка
-файлов на Drive — отдельные этапы. Замеры и статус реальных проверок: [TODO.md](TODO.md).
+файлов на Drive — отдельные этапы. Замеры и статус реальных проверок: [TODO.md](../../TODO.md).
 
 ## Убрать старые bundles
 
@@ -358,7 +358,7 @@ gdi worker start
 ```
 
 Незавершённые jobs и оставшиеся queue markers блокируют применение GC.
-CI logs/results этим GC не удаляются. Подробнее: [docs/gc.md](docs/gc.md).
+CI logs/results этим GC не удаляются. Подробнее: [docs/admin/gc.md](../admin/gc.md).
 
 ## Агент с Drive-коннектором
 
@@ -369,11 +369,11 @@ CI logs/results этим GC не удаляются. Подробнее: [docs/g
 Агент запускает `python3 /mnt/data/gdi.pyz agent ...` с Python и Git, без pip и rclone. GDI
 готовит bundle/manifest и один самодостаточный CI inbox-файл; агент передаёт их коннектором
 и возвращает скачанные bytes для проверки. Команды, снимки, порядок загрузок
-и восстановление проектов: [docs/agent.md](docs/agent.md).
+и восстановление проектов: [docs/user/agent.md](agent.md).
 
 ## Получить законченную работу агента
 
-Новый work workflow (validation и ограничения: [docs/work.md](docs/work.md)):
+Новый work workflow (validation и ограничения: [docs/user/work.md](work.md)):
 
 ```bash
 gdi import

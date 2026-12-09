@@ -153,7 +153,7 @@ ATTEMPTS_EXHAUSTED либо terminal state с `result.verified: true`. REASSIGNE
 `agent ci prepare --workers PATH` без `--worker`. `--policy PATH` необязателен при
 первоначальной подготовке; без него действует выбор по загрузке и остальные defaults.
 Ручной режим использует `--worker ID --capabilities PATH` без автоматического fallback.
-Оба режима и общий порядок передачи описаны в [agent.md](agent.md#подготовить-запрос-ci).
+Оба режима и общий порядок передачи описаны в [agent.md](../user/agent-reference.md#запросить-ci).
 
 Получите свежий полный snapshot проекта, включая status/claim/cancel/successor
 активного job. Если исходного запроса нет локально, скачайте submission.json. Включите предшественников при начальном восстановлении

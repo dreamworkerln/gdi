@@ -38,7 +38,7 @@ checkpoint: `dev@1ae1cb11465848567a39f74cc0fc2e05a99ba5b4`, clean до запи�
   полного software CI в обоих окружениях. Недостающие обязательные tools/image
   должны давать явный отказ подготовки, а не скрытый skip и ложный full PASS.
 - [ ] Сохранить возможность быстрых subset runs и явно отличать их результат
-  от полного CI; привести test.sh, README и docs/acceptance.md к одному контракту.
+  от полного CI; привести test.sh, README и docs/development/acceptance.md к одному контракту.
 - [ ] Проверки Drive/service оставлять отдельными opt-in scenarios с явными
   условиями, scope и результатом; не обращаться к пользовательскому Drive/service
   автоматически при обычном запуске тестов.
@@ -60,5 +60,5 @@ Implementation: NOT STARTED. Validation: NOT RUN. Commit/push/deploy: NOT RUN.
 Перед реализацией сверить сохранённые наблюдения с выбранным HEAD. После реализации
 зафиксировать exact revision, обязательные checks/skips и evidence. Миграция не
 является тестовым прогоном или подтверждением актуальности finding на текущем HEAD.
-Связанные документы: [acceptance](../docs/acceptance.md),
+Связанные документы: [acceptance](../docs/development/acceptance.md),
 [политика TODO](../TODO_MANAGEMENT_POLICY.md).

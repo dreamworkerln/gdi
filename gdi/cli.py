@@ -139,7 +139,7 @@ def parser():
   gdi gc drive                                        # preview remote cleanup
   gdi gc drive --apply --quiescent                    # all clients must be paused
 
-Setup: INSTALL.md. Human reference: QUICKSTART.md.
+Setup: docs/admin/INSTALL.md. Human reference: docs/user/QUICKSTART.md.
 Use gdi COMMAND --help for command options; gdi -v/--version shows version and emblem.""")
     cli.epilog = "\n".join(line.split("#", 1)[0].rstrip().ljust(55) + "# " + line.split("#", 1)[1].strip()
                                  if line.startswith("  gdi ") and "#" in line else line

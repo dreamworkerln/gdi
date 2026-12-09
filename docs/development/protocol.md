@@ -57,7 +57,7 @@ work ref и reuse ID, допускает удаление её manifests и пу
 Если CI зависит от ref, retirement сохраняет проверяемую manifest chain; reader CI
 может восстановить exact source SHA через архив, обычный fetch retired work ref
 отказывается её воскрешать. GC учитывает archive dependencies наряду с live refs.
-Точные команды/структура lifecycle: [work.md](work.md). Другие ветки продолжают
+Точные команды/структура lifecycle: [work.md](../user/work.md). Другие ветки продолжают
 следовать описанному ниже неизменяемому metadata протоколу.
 
 ## Файлы и metadata
@@ -331,7 +331,7 @@ checkpoint каждой ветки и все публикации после с�
 последнего полного bundle. Операции со старыми commits и ветками работают через
 сохранённую Git-историю; GC не удаляет commits из полных bundles.
 
-Полный порядок эксплуатации: [gc.md](gc.md).
+Полный порядок эксплуатации: [gc.md](../admin/gc.md).
 
 ## Границы
 

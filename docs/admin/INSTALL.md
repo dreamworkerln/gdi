@@ -6,9 +6,9 @@ Git 2.34.1 и rclone 1.75.1. Другие версии rclone отдельно �
 ручной `gc`, справка `gdi -h`/`--help` и версия `gdi -v`/`--version` с ASCII-эмблемой.
 Реализован автономный CI: job queue, постоянный worker, live progress/console,
 проверенные результаты и `pull --passed`. Короткий справочник:
-[QUICKSTART.md](QUICKSTART.md). Архитектура: [ARCHITECTURE.md](ARCHITECTURE.md).
+[QUICKSTART.md](../user/QUICKSTART.md). Архитектура: [ARCHITECTURE.md](../development/ARCHITECTURE.md).
 Для замеров подключения и обмена включите журнал rclone перед командами:
-[docs/profiling.md](docs/profiling.md).
+[docs/development/profiling.md](../development/profiling.md).
 
 ## 1. Что устанавливать
 
@@ -506,7 +506,7 @@ gdi gc drive --apply --quiescent
 GC показывает размер удаляемых из рабочей папки bundles, а не изменение квоты Drive.
 Корзину и её очистку пользователь контролирует отдельно; gdi не включает безвозвратное
 удаление и не очищает Корзину. Полная Git-история остаётся в сохраняемых bundles.
-Подробности: [docs/gc.md](docs/gc.md).
+Подробности: [docs/admin/gc.md](gc.md).
 
 ## 7. Автономный CI на вашем host
 
@@ -533,7 +533,7 @@ cp "$INSTALL_DIR/examples/worker.json" "$HOME/.config/gdi/worker.json"
 из этого config показывает `gdi worker check --json` (либо с `--config PATH`);
 состояние службы проверяется отдельно через `gdi worker status`.
 Новые CI-запросы получают этот ID через `--worker`; без него клиент выбирает
-свежий совместимый host. Выбор/политика переноса: [docs/scheduling.md](docs/scheduling.md).
+свежий совместимый host. Выбор/политика переноса: [docs/admin/scheduling.md](scheduling.md).
 Старые capabilities/READY не подтверждают,
 что компьютер включён. Паузы polling worker по умолчанию — 30–120 секунд,
 timeout исполнения 3600 секунд — отдельная настройка.
@@ -557,17 +557,17 @@ gdi worker check --config ~/.config/gdi/worker.json --runtime --json
 Worker закрепляет фактический image ID и SHA256 act в execution revision.
 Обновление локального образа или бинарника требует restart worker; pending запрос
 со старой revision получает REJECTED. Сам worker не устанавливает и не обновляет
-инструменты/images. Для независимой проверки используйте [acceptance.md](docs/acceptance.md).
+инструменты/images. Для независимой проверки используйте [acceptance.md](../development/acceptance.md).
 
 Команды тестов, сборки и анализа читаются из `.github/workflows` проверяемого commit.
 Локальное подключение создаёт `gdi remote add drive gdrive:gdi/my-project`;
 общий inbox root по умолчанию — `gdrive:gdi`. Для вложенного URL укажите
 `--inbox-root gdrive:gdi`. Добавьте `.gdi/` в `.gitignore`; настройки хранятся в
 `.gdi/config.json` v2, Git config не изменяется. Старые подключения из Git config
-не импортируются; local config v1 требует пересоздания. Полный протокол: [docs/inbox.md](docs/inbox.md).
+не импортируются; local config v1 требует пересоздания. Полный протокол: [docs/development/inbox.md](../development/inbox.md).
 
 Workflow path/event/job/inputs выбираются аргументами CI; окружение runner и
-secrets настраиваются на host. Полное описание: [docs/worker.md](docs/worker.md).
+secrets настраиваются на host. Полное описание: [docs/admin/worker.md](worker.md).
 Legacy config version 1 ещё поддерживается; его pending jobs нужно завершить до
 перехода на общую inbox.
 
@@ -609,7 +609,7 @@ loginctl show-user "$USER" -p Linger
 локальном build.log и публикуется внутри одного итогового result-<sha256>.zip. Агент читает её командами ниже.
 После PASS/FAIL служба остаётся работать. Команда `gdi worker stop` запрещает новые
 jobs и даёт текущему завершиться; через 120 секунд systemd вправе остановить всю
-группу процессов. Лимит меняется override, recovery описан в docs/worker.md.
+группу процессов. Лимит меняется override, recovery описан в docs/admin/worker.md.
 
 ### 7.3. Агент отправляет commit и видит результат
 
@@ -637,7 +637,7 @@ Ctrl+C/timeout wait не отменяют job. Явный повтор заве�
 остаются историей. Для этой проверки обновите gdi на host и всех клиентах;
 новый код worker загружается после restart. Автоматическое переназначение
 по таймауту пока не реализовано. Подробный порядок и legacy withdrawal —
-[docs/ci.md](docs/ci.md), команды агента с коннектором — [docs/agent.md](docs/agent.md).
+[docs/user/ci.md](../user/ci.md), команды агента с коннектором — [docs/user/agent.md](../user/agent.md).
 
 ### 7.4. Пользователь получает выбранный PASS
 
@@ -652,9 +652,9 @@ gdi pull drive --passed --job JOB_ID --profile full
 Обычный `gdi pull drive` получает последний tip без CI gate; если локальная и
 опубликованная истории разошлись, он создаёт merge-коммит при отсутствии конфликтов.
 
-Подробный цикл CI через CLI с rclone: [docs/ci.md](docs/ci.md).
-Обмен и запрос CI агентом с Drive-коннектором: [docs/agent.md](docs/agent.md).
-Практический справочник всех основных действий: [QUICKSTART.md](QUICKSTART.md).
+Подробный цикл CI через CLI с rclone: [docs/user/ci.md](../user/ci.md).
+Обмен и запрос CI агентом с Drive-коннектором: [docs/user/agent.md](../user/agent.md).
+Практический справочник всех основных действий: [QUICKSTART.md](../user/QUICKSTART.md).
 Для GC сначала доставьте все результаты, остановите worker и обмен на всех машинах.
 Незавершённые jobs/queue markers блокируют apply-GC; CI logs им не очищаются.
 
@@ -723,16 +723,16 @@ cd "$INSTALL_DIR"
 | Ошибка локального кеша | Выполните `gdi cache clear drive`, затем fetch/pull; remote bundles должны оставаться доступны |
 
 Для диагностики transport сначала выполните `rclone lsf gdrive:gdi/my-project`.
-Worker/CI диагностика и recovery: [docs/worker.md](docs/worker.md).
+Worker/CI диагностика и recovery: [docs/admin/worker.md](worker.md).
 Повторная авторизация документирована в [rclone config reconnect](https://rclone.org/commands/rclone_config_reconnect/).
 Операции gdi не должны выполняться одновременно с изменяющими ветку обычными Git-командами.
 Ограничения формата репозитория, поведение при частичных uploads и гарантии описаны в
-[README.md](README.md) и [протоколе](docs/protocol.md).
+[README.md](../../README.md) и [протоколе](../development/protocol.md).
 
 ## 10. Обновление и удаление
 
 Агент с Drive-коннектором обновляет готовый gdi.pyz из папки runtime/ владельца,
-по [инструкции агента](docs/agent.md#runtime-и-первое-подключение). Получать исходники
+по [инструкции агента](../user/agent.md#runtime-и-подключение). Получать исходники
 самой утилиты для такого обновления не требуется. Ниже — установка на host.
 
 При editable install Python-изменения видны сразу. После изменения packaging metadata

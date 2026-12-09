@@ -30,8 +30,8 @@ def build(repository, output):
         raise ValueError('commit all changes before building the runtime')
     head = git(repository, 'rev-parse', 'HEAD').decode().strip()
     ref = git(repository, 'symbolic-ref', 'HEAD').decode().strip()
-    agent_document = git(repository, 'show', head + ':docs/agent.md')
-    agent_reference = git(repository, 'show', head + ':docs/agent-reference.md')
+    agent_document = git(repository, 'show', head + ':docs/user/agent.md')
+    agent_reference = git(repository, 'show', head + ':docs/user/agent-reference.md')
     archive = git(repository, 'archive', '--format=tar', head, 'gdi', 'LICENSE')
     files = {}
     with tarfile.open(fileobj=io.BytesIO(archive)) as source:

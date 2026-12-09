@@ -25,9 +25,9 @@ class DeployTests(unittest.TestCase):
         source = Path(__file__).resolve().parents[1]
         shutil.copytree(source / 'gdi', self.repo / 'gdi', ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
         shutil.copytree(source / 'scripts', self.repo / 'scripts', ignore=shutil.ignore_patterns('__pycache__'))
-        (self.repo / 'docs').mkdir()
-        shutil.copyfile(source / 'docs/agent.md', self.repo / 'docs/agent.md')
-        shutil.copyfile(source / 'docs/agent-reference.md', self.repo / 'docs/agent-reference.md')
+        (self.repo / 'docs/user').mkdir(parents=True)
+        shutil.copyfile(source / 'docs/user/agent.md', self.repo / 'docs/user/agent.md')
+        shutil.copyfile(source / 'docs/user/agent-reference.md', self.repo / 'docs/user/agent-reference.md')
         for name in ('LICENSE', '.gitignore'):
             shutil.copyfile(source / name, self.repo / name)
         self.output = self.root / 'runtime with spaces'
@@ -88,10 +88,10 @@ class DeployTests(unittest.TestCase):
         self.assertEqual(metadata['ref'], 'refs/heads/main')
         self.assertEqual(metadata['sha256'], hashlib.sha256(data).hexdigest())
         self.assertEqual(metadata['bytes'], len(data))
-        self.assertEqual((self.output / 'agent.md').read_bytes(), (self.repo / 'docs/agent.md').read_bytes())
+        self.assertEqual((self.output / 'agent.md').read_bytes(), (self.repo / 'docs/user/agent.md').read_bytes())
         with zipfile.ZipFile(self.output / 'gdi.pyz') as archive:
             self.assertIn('LICENSE', archive.namelist())
-            self.assertEqual(archive.read('agent-reference.md'), (self.repo / 'docs/agent-reference.md').read_bytes())
+            self.assertEqual(archive.read('agent-reference.md'), (self.repo / 'docs/user/agent-reference.md').read_bytes())
             self.assertEqual(json.loads(archive.read('GDI_RUNTIME.json'))['head'], self.head)
             self.assertFalse(any('__pycache__' in name or name.startswith(('.git/', 'tests/', 'scripts/'))
                                  for name in archive.namelist()))
@@ -189,7 +189,7 @@ class DeployTests(unittest.TestCase):
         self.assertEqual(pointer_path.read_bytes(), pointer)
         self.assertEqual((runtime / 'gdi.pyz').read_bytes(), first_data)
         (self.repo / 'example.txt').write_text('new committed contents\n')
-        with (self.repo / 'docs/agent.md').open('a') as handle:
+        with (self.repo / 'docs/user/agent.md').open('a') as handle:
             handle.write('\nUpdated deployment instructions.\n')
         self.commit()
         self.cli('push', 'drive')
@@ -197,7 +197,7 @@ class DeployTests(unittest.TestCase):
         metadata = json.loads((runtime / 'runtime.json').read_text())
         self.assertEqual(metadata['head'], self.head)
         self.assertNotEqual((runtime / 'gdi.pyz').read_bytes(), first_data)
-        self.assertEqual((runtime / 'agent.md').read_bytes(), (self.repo / 'docs/agent.md').read_bytes())
+        self.assertEqual((runtime / 'agent.md').read_bytes(), (self.repo / 'docs/user/agent.md').read_bytes())
         before = {path.name: path.read_bytes() for path in runtime.iterdir()}
         self.cli('gc', 'drive', '--apply', '--quiescent', '--keep-checkpoints', '1')
         self.assertEqual({path.name: path.read_bytes() for path in runtime.iterdir()}, before)

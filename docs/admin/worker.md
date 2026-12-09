@@ -11,7 +11,7 @@ ID не допускаются: локальный lock не защищает р
 
 ## Общая конфигурация
 
-Скопируйте [пример](../examples/worker.json) в `~/.config/gdi/worker.json`.
+Скопируйте [пример](../../examples/worker.json) в `~/.config/gdi/worker.json`.
 Задайте `INSTALL_DIR` — абсолютный путь к папке с исходниками gdi:
 
 ```bash
@@ -23,7 +23,7 @@ cp "$INSTALL_DIR/examples/worker.json" "$HOME/.config/gdi/worker.json"
 Укажите `remote_url`, например `gdrive:gdi`, и постоянный `worker_id`.
 **Проекты, ветки и команды CI перечислять не нужно.** Проекты подключаются через
 `gdi remote add`, а уведомления всех проектов поступают в общую `inbox`.
-Протокол и локальные подключения: [inbox.md](inbox.md).
+Протокол и локальные подключения: [inbox.md](../development/inbox.md).
 
 | Поле | Назначение |
 | --- | --- |
@@ -57,7 +57,7 @@ Rclone credentials остаются в его конфигурации; gdi их
 поэтому пересоздание папки не сохраняет старую привязку. Linux завершает RC и при
 SIGKILL worker. `transport` задаёт сетевые timeout/retries для RC; для диагностики
 можно задать `GDI_TRANSPORT=cli` в окружении службы и перезапустить её.
-Учёт процессов и RC-обращений описан в [profiling.md](profiling.md).
+Учёт процессов и RC-обращений описан в [profiling.md](../development/profiling.md).
 
 Для текущей установки используются `poll_active_seconds: 60` и
 `poll_idle_max_seconds: 60`: пауза опроса inbox фиксирована — одна минута,
@@ -377,7 +377,7 @@ spool и проверяется до запуска, во время испол�
 При поздней отмене исходные immutable файлы остаются историей, подтверждённый
 CANCELLED доставляется отдельным комплектом в `jobs/<job-id>/cancelled/` локально
 и `ci/jobs/<job-id>/cancelled/` на Drive. Restart продолжает эту доставку без
-повторного исполнения. Подробнее — [ci-protocol.md](ci-protocol.md).
+повторного исполнения. Подробнее — [ci-protocol.md](../development/ci-protocol.md).
 
 При остановке `gdi worker stop` или перезапуске `gdi worker restart` worker не берёт
 новые jobs и заканчивает текущий.
@@ -387,7 +387,7 @@ Unit использует `KillMode=mixed`: SIGTERM получает тольк�
 незавершённый запуск становится INTERRUPTED, а готовый result допубликовывается.
 Если CI вместе с доставкой результатов длится дольше, увеличьте `TimeoutStopSec`
 через override.
-Условия и команды реальной проверки: [acceptance.md](acceptance.md).
+Условия и команды реальной проверки: [acceptance.md](../development/acceptance.md).
 При SIGKILL foreground вне systemd могут остаться потомки: контролируйте их на host;
 никогда не начинайте повторный запуск вслепую. Exactly-once не обещается.
 

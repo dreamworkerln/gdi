@@ -255,7 +255,7 @@ manifest остаются сетевыми операциями.
 ## Проверки RC-кандидата на загрузках и длинной цепочке — 2026-10-10
 
 Ниже сохранён замер кандидата до исправления привязки папок и SIGKILL.
-Реализация теперь находится в [gdi/rc_transport.py](../gdi/rc_transport.py),
+Реализация теперь находится в [gdi/rc_transport.py](../../gdi/rc_transport.py),
 CLI и worker используют её; tests импортируют тот же код. Она применяет нативные RC API, пакетный `sync/copy`
 с `FilesFromRaw`, immutable directory uploads с `CheckSum` и `NoTraverse`.
 Unix-сокет расположен в каталоге 0700; случайный пароль передаётся только через
@@ -264,7 +264,7 @@ environment и HTTP Authorization, отсутствует в arguments и trace.
 выполнения, затем его длительность, HTTP status и тип ошибки. Payload и ответы
 в журнал не попадают. Запуск/готовность/остановка процесса учитываются отдельно.
 
-Локальные [acceptance tests](../tests/test_rc_candidate.py) — **18 PASS**:
+Локальные [acceptance tests](../../tests/test_rc_candidate.py) — **18 PASS**:
 full/incremental/unchanged push, fetch без изменения HEAD, ff-only pull, log,
 64 manifests, новые публикации и свежие bytes при прежних размере/mtime,
 неполная и конфликтующая цепочки, Unicode/slash/percent в ветках, immutable retry,
@@ -330,8 +330,8 @@ python3 -m tests.rc_drive_check --remote gdrive:
 
 ## Внедрение RC и повторные замеры — 2026-10-10
 
-CLI и worker используют [native transport](../gdi/rc_transport.py).
-[rc_child.py](../gdi/rc_child.py) устанавливает Linux
+CLI и worker используют [native transport](../../gdi/rc_transport.py).
+[rc_child.py](../../gdi/rc_child.py) устанавливает Linux
 [PR_SET_PDEATHSIG](https://man7.org/linux/man-pages/man2/PR_SET_PDEATHSIG.2const.html)
 до exec rclone и проверяет гонку с ранней смертью родителя. Проверка SIGKILL
 подтвердила завершение процесса и прекращение приёма подключений сокетом.

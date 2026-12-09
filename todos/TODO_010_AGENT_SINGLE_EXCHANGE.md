@@ -30,7 +30,7 @@ squash, Work-ID, CI, миграции remote или внешних измене�
 - [x] Offline agent pull/push, строгий ZIP, saved base/plan и квитанции.
 - [x] Host export при native push; worker routing и inbox publication без CI.
 - [x] Durable journal/retry, expected-base конфликт и GC guard.
-- [x] Новая docs/agent.md; специальный справочник внутри zipapp без нового fetch.
+- [x] Новая docs/user/agent.md; специальный справочник внутри zipapp без нового fetch.
 - [x] Локальный просмотр кода и регрессионные сценарии (17 новых tests).
 - [x] Полный локальный test.sh: 507 tests, 502 PASS / 5 opt-in SKIP, exit 0.
 - [x] Подготовить все изменения к Git commit по запросу оператора 2026-11-12.

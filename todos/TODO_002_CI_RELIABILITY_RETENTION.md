@@ -23,7 +23,7 @@ Validation: NOT RUN.
   когда он будет поддерживать используемые artifact actions. Проверить ZIP
   upload/download v7/v8 и прежние сценарии перед заменой; отдельно проверить
   прямые artifacts с `archive: false`, если потребуется их поддержка.
-  Текущий проверенный обход описан в docs/act-compatibility.md.
+  Текущий проверенный обход описан в docs/admin/act-compatibility.md.
 
 ## Границы и уточнение контракта
 

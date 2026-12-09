@@ -121,7 +121,9 @@ Drive/rclone не предоставляют здесь транзакционн
 
 ## CI и work — только по отдельному заданию
 
-Извлеките справочник локально, без нового fetch:
+Извлеките справочник из уже скачанного zipapp. Перед отправкой CI прочитайте
+раздел «Подготовить `.github/workflows/ci.yml`» про checkout и зависимости
+в контейнере. Для этих операций репозиторий GDI скачивать не требуется.
 
 ```bash
 python3 -c 'import sys,zipfile; print(zipfile.ZipFile(sys.argv[1]).read("agent-reference.md").decode())' /mnt/data/gdi.pyz

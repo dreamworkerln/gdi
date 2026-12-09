@@ -42,8 +42,8 @@ Git protocol/config, repository IDs и существующие данные н�
 агента к Drive-коннектору: один export для pull, один inbox ZIP для push и отдельная
 квитанция worker без сетевых read-back/check/accept со стороны агента. Git protocol
 v3, Repository ID и SHA сохраняются; checkpoint выполняет host GDI, не агент.
-Каноническая новая инструкция — `docs/agent.md`; специальные CI/work операции
-вынесены в `docs/agent-reference.md`, включаемый в zipapp. Это разрешение само по
+Каноническая новая инструкция — `docs/user/agent.md`; специальные CI/work операции
+вынесены в `docs/user/agent-reference.md`, включаемый в zipapp. Это разрешение само по
 себе не разрешает тесты, commits, deploy, изменение службы или Drive.
 
 ## Инженерные TODO
@@ -68,7 +68,7 @@ Work-ID сам по себе не разрешает создание `gdi-work/
 в выбранной ветке, без автоматического squash/rebase; Work-ID для этого не нужен.
 Это не расширяет разрешения на commits, tests или публикацию.
 Для согласованного checkpoint workflow контейнера использовать `gdi agent work …` и каноническую
-инструкцию `docs/agent.md`; операторский импорт — отдельный интерфейс `gdi import`.
+инструкцию `docs/user/agent.md`; операторский импорт — отдельный интерфейс `gdi import`.
 Для получения и обновления исполняемого GDI контейнерный агент берёт готовый
 `gdi.pyz` и сопровождающие файлы из доверенной папки `runtime/` на Drive. Исходники
 самой утилиты получать только по отдельной задаче на работу с её кодом; manifests,
@@ -100,7 +100,7 @@ rclone RC; ограничения обычной песочницы вызыва
 и запускает `scripts/deploy.py` (без второго дублирующего GDI push).
 Внешний `scripts/deploy.py` сначала собирает из текущего commit и проверяет
 `gdi.pyz`, затем выполняет `python3 -m gdi push drive --full` и загружает runtime
-и копию `docs/agent.md` как `agent.md` через rclone в `gdrive:gdi/gdi/runtime/`.
+и копию `docs/user/agent.md` как `agent.md` через rclone в `gdrive:gdi/gdi/runtime/`.
 Runtime загружается без read-back; SHA256/размер zipapp передаются в runtime.json.
 Исходники должны быть закоммичены,
 рабочее дерево чистым. Команды `gdi deploy` внутри CLI нет.

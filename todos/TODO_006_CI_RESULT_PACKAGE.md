@@ -59,7 +59,7 @@ read-back проверяет пакет целиком перед ledger PUBLISH
 - [x] Адаптировать проверки: полный CLI/offline цикл, corrupt/missing/extra ZIP
   entries и hash/identity, interrupted upload/read-back, restart без rerun,
   поздняя отмена, бинарный лог, повторный просмотр результата.
-- [x] Обновить docs/agent.md, CI protocol, CLI/worker/архитектуру и справочники.
+- [x] Обновить docs/user/agent.md, CI protocol, CLI/worker/архитектуру и справочники.
 - [x] По отдельному разрешению выполнить проверки и сохранить exact evidence.
 
 ## Выполненные проверки и оставшиеся gates

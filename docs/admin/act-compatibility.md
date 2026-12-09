@@ -8,7 +8,7 @@
 До появления подходящего релиза можно собрать act `0.2.89` с
 [upstream PR #6115](https://github.com/nektos/act/pull/6115), commit
 `34fc9c523f2ea43ff90f720b4d2b001a00c91dca`. Проверенная копия патча находится в
-[tools/act-v0.2.89-pr6115.patch](../tools/act-v0.2.89-pr6115.patch).
+[tools/act-v0.2.89-pr6115.patch](../../tools/act-v0.2.89-pr6115.patch).
 Это локальная сборка с upstream-патчем, а не официальный исправленный релиз.
 Поддержка прямой загрузки без ZIP (`archive: false`) этим патчем не подтверждена.
 
@@ -51,7 +51,7 @@ upload/download ZIP-артефакта (`upload-artifact@v7`, `download-artifact
 
 ## Бессрочный локальный кеш зависимостей
 
-Дополнительный патч [act-v0.2.89-cache-forever.patch](../tools/act-v0.2.89-cache-forever.patch)
+Дополнительный патч [act-v0.2.89-cache-forever.patch](../../tools/act-v0.2.89-cache-forever.patch)
 применяется к тем же исходникам v0.2.89 после PR6115:
 
 ```bash

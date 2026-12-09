@@ -87,7 +87,7 @@ final seal не доказывает CI на новом SHA, если проек
 `gdi agent work start/status/checkpoint`, `--repo`, trusted `--repository-id`;
 start дополнительно требует `--snapshot`, checkpoint — `-m`, optional `--body-file`
 и `--final`. Агент не использует rclone и операторские import/push в контейнере.
-Каноническая инструкция: [docs/agent.md](../docs/agent.md).
+Каноническая инструкция: [docs/user/agent.md](../docs/user/agent.md).
 
 CI промежуточной части без `!` запускается по разрешению через прежний
 `agent ci prepare/check/accept/result` с её Publication ID и work snapshot.
