@@ -41,6 +41,7 @@ cp "$INSTALL_DIR/examples/worker.json" "$HOME/.config/gdi/worker.json"
 | `platforms` | Сопоставление `runs-on` и образов; default: `ubuntu-latest=catthehacker/ubuntu:act-latest` |
 | `artifact_server_port` | Порт локального сервера артефактов act, по умолчанию 34567 |
 | `artifact_server_addr` | IPv4 адрес сервера artifacts/cache, default `127.0.0.1` для host network/self-hosted |
+| `workflow_vars` | Локальные значения для контекста `vars` в act, по умолчанию `{}` |
 | `secret_names` | Имена secrets, которые act возьмёт из окружения службы; default `[]` |
 | `transport.connect_timeout_seconds` | rclone connection timeout, по умолчанию 10 |
 | `transport.timeout_seconds` | rclone I/O idle timeout, по умолчанию 60 |
@@ -118,6 +119,35 @@ gdi push drive --ci --worker user-host --workflow .github/workflows/checks.yml -
 профиля проекта в worker.json нет. Request v2 закрепляет selector и SHA, а revision —
 общие настройки исполнения host. После изменения config перезапустите службу.
 Старый запрос с другой revision получает REJECTED и требует явного повторного submit.
+
+### Локальные настройки хоста для workflow
+
+Пути к профилям Docker, SDK и другим ресурсам хоста задаёт оператор в
+`workflow_vars` файла `worker.json`. Каждый воркер может поставить своё значение
+под одним именем. Например, фрагмент существующего конфига:
+
+```json
+{
+  "workflow_vars": {
+    "PROJECT_SECCOMP_PROFILE": "/etc/gdi/project-seccomp.json"
+  }
+}
+```
+
+В workflow используйте `${{ vars.PROJECT_SECCOMP_PROFILE }}`, например в
+`jobs.<job>.container.options`. Для файлов, которые читает Docker или act до
+checkout, указывайте путь на хосте. Доступ к файлу внутри контейнера определяется
+его монтированием. Называйте переменные с префиксом проекта, используя прописные
+ASCII-буквы, цифры и подчёркивания. Префикс `GITHUB_` зарезервирован.
+Значения передаются буквально, поэтому абсолютные пути указывайте полностью
+в конфигурации воркера. Для секретов используйте `secret_names`.
+
+После изменения `workflow_vars` перезапустите воркер. Значения учитываются в
+execution revision и доступны workflow, который может вывести их в лог. GDI
+не помещает эти значения в запрос, capabilities или `artifacts/environment.json`.
+Если выполнение требует подготовленного хоста, оператор может объявить capability
+через метку worker и требовать её в [политике CI](scheduling.md).
+В `--input` передавайте параметры самой проверки, например `MODE=full`.
 
 Act получает отдельный checkout точного commit, `GITHUB_REF` и SHA. Обычный
 `actions/checkout` использует переданные локальные исходники. Workspaces jobs копируются;

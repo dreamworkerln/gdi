@@ -68,11 +68,13 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
           SECRET: ${{ secrets.GDI_FIXTURE_SECRET }}
+          HOST_SETTING: ${{ vars.GDI_FIXTURE_HOST_SETTING }}
         run: |
           echo EARLY-CONSOLE-${{ matrix.variant }}
           test "$REPOSITORY" = example/fixture
           test "$OWNER" = example
           test "$SECRET" = fixture-value
+          test "$HOST_SETTING" = "/fixture/worker/config file"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git show HEAD:file.txt)" = "$(cat file.txt)"
           test "$(cat file.txt)" = fixed
@@ -100,6 +102,7 @@ jobs:
                             'state_dir': str(self.root / 'state'), 'cache_dir': str(self.root / 'cache'),
                             'act_executable': os.environ['GDI_TEST_ACT'], 'act_version': '0.2.89',
                             'platforms': {'ubuntu-latest': self.platform}, 'secret_names': ['GDI_FIXTURE_SECRET'],
+                            'workflow_vars': {'GDI_FIXTURE_HOST_SETTING': '/fixture/worker/config file'},
                             'artifact_server_port': number, 'poll_active_seconds': .2,
                             'poll_idle_max_seconds': .5, 'timeout_seconds': 600 if self.docker else 60}
         self.config.write_bytes(encode(self.config_value))
@@ -175,6 +178,8 @@ jobs:
             shutil.rmtree(self.root / 'cache/fixture-worker/act')
             self.start_worker()
         good = json.loads(self.gdi('push', 'drive', '--ci', '--worker', 'fixture-worker', '--json').stdout)
+        self.assertEqual(good['workflow']['inputs'], {})
+        self.assertNotIn('/fixture/worker/config file', json.dumps(good))
         result = json.loads(self.gdi('ci', 'wait', 'drive', good['job_id'], '--follow', '--timeout', '60', '--json').stdout)
         self.assertEqual(result['state'], 'PASS')
         self.assertTrue(result['verified'])
@@ -186,6 +191,7 @@ jobs:
         environment = next((self.agent / '.gdi/ci').glob('*/results/' + good['job_id'] + '/artifacts/environment.json'))
         self.assertEqual(json.loads(environment.read_text())['act_version'], '0.2.89')
         self.assertNotIn('fixture-value', environment.read_text())
+        self.assertNotIn('/fixture/worker/config file', environment.read_text())
         self.commit('unverified')
         self.gdi('push', 'drive')
         self.gdi('pull', 'drive', '--passed', '--job', good['job_id'], '--profile', 'full', cwd=self.user)

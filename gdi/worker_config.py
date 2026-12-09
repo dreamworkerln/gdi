@@ -164,7 +164,7 @@ def load_config(path):
 
 def global_config(config):
     allowed = {"config_version", "worker_id", "remote_url", "poll_active_seconds", "poll_idle_max_seconds",
-               "state_dir", "cache_dir", "timeout_seconds", "act_executable", "act_version", "docker_executable", "platforms", "secret_names", "artifact_server_port", "artifact_server_addr", "transport", "labels"}
+               "state_dir", "cache_dir", "timeout_seconds", "act_executable", "act_version", "docker_executable", "platforms", "workflow_vars", "secret_names", "artifact_server_port", "artifact_server_addr", "transport", "labels"}
     if set(config) - allowed:
         raise GdiError("invalid global worker config fields; repositories/profiles belong outside worker.json")
     identifier(config.get("worker_id"))
@@ -181,7 +181,14 @@ def global_config(config):
             raise GdiError(key + " must be an absolute path")
         config[key] = str(Path(value).expanduser().resolve())
     config["timeout_seconds"] = seconds(config.get("timeout_seconds", 3600))
+    workflow_vars = config.get("workflow_vars", {})
+    if not isinstance(workflow_vars, dict) or any(
+            not isinstance(name, str) or not re.fullmatch(r"[A-Z_][A-Z0-9_]*", name)
+            or name.startswith("GITHUB_") or not isinstance(value, str) or "\x00" in value
+            for name, value in workflow_vars.items()):
+        raise GdiError("workflow_vars must map uppercase workflow variable names (excluding GITHUB_) to strings")
     workflow = workflow_config({"executable": config.get("act_executable", "act"),
+                                "vars": workflow_vars,
                                 "act_version": config.get("act_version", "0.2.89"), "docker_executable": config.get("docker_executable", "docker"),
                                 "secrets": config.get("secret_names", []), "artifact_server_port": config.get("artifact_server_port", 34567),
                                 "artifact_server_addr": config.get("artifact_server_addr", "127.0.0.1"),

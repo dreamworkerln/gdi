@@ -7,7 +7,7 @@ from unittest.mock import patch
 from gdi.exchange import encode
 from gdi.git import GdiError
 from gdi.runner import cleanup, resolve_profile
-from gdi.worker_config import workflow_config
+from gdi.worker_config import global_config, workflow_config
 from gdi.transport import Rclone
 import os
 import shutil
@@ -44,6 +44,25 @@ class RunnerTests(unittest.TestCase):
             self.assertNotEqual(second['revision'], first['revision'])
             self.act.write_text('new binary of same version')
             self.assertNotEqual(resolve_profile(first, self.root)['revision'], second['revision'])
+
+    def test_worker_variable_values_change_revision_without_changing_request_inputs(self):
+        config = {'worker_id': 'test-host', 'remote_url': 'test:root',
+                  'platforms': {'ubuntu-latest': '-self-hosted'},
+                  'act_executable': str(self.act)}
+        with patch('gdi.runner.command', return_value='act version 0.2.89'):
+            first = resolve_profile(global_config({
+                **config, 'workflow_vars': {'PROJECT_CONFIG': '/host-a/config'},
+            })['execution_profile'], self.root)
+            second = resolve_profile(global_config({
+                **config, 'workflow_vars': {'PROJECT_CONFIG': '/host-b/config'},
+            })['execution_profile'], self.root)
+        self.assertNotEqual(first['revision'], second['revision'])
+        self.assertEqual(second['workflow']['vars'], {'PROJECT_CONFIG': '/host-b/config'})
+        self.assertEqual(first['workflow']['inputs'], second['workflow']['inputs'])
+        self.assertNotIn('/host-b/config', repr(second['environment']))
+        for invalid in ({'bad name': 'value'}, {'GITHUB_REF': 'value'}, {'VALID': 1}, []):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(GdiError, 'workflow_vars'):
+                global_config({**config, 'workflow_vars': invalid})
 
     def test_wrong_act_version_is_rejected(self):
         with patch('gdi.runner.command', return_value='act version 0.2.90'), self.assertRaisesRegex(GdiError, 'version mismatch'):
