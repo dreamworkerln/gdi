@@ -338,7 +338,7 @@ def dashboard(screen, curses, config):
             gap = ' ' * 4
             available = width - 1 - 14 - 1 - 2 * len(gap)
             longest_status = max((len(row[3]) for row in rows), default=0)
-            status_width = min(max(len('PASS'), longest_status), available - 8 - len('REQUEST ID'))
+            status_width = min(max(len('STATUS'), longest_status), available - 8 - len('REQUEST ID'))
             available -= status_width
             request_width = min(32, available - 8)
             available -= request_width
@@ -349,16 +349,15 @@ def dashboard(screen, curses, config):
                 image_width = 0
             title_width = available - (image_width + len(gap) if image_width else 0)
 
-            def columns(title, stamp, state, request_id, image, *, header=False):
-                status = state if header else state[:status_width]
-                status_gap = ' ' * (status_width + len(gap) - len(status)) if header else gap
+            def columns(title, stamp, state, request_id, image):
                 row = (f'{title[:title_width]:<{title_width}} {stamp:<14}{gap}'
-                       f'{status}{status_gap}{request_id[:request_width]:<{request_width}}')
+                       f'{state[:status_width]:<{status_width}}{gap}'
+                       f'{request_id[:request_width]:<{request_width}}')
                 if image_width:
                     row += f'{gap}{image[:image_width]:<{image_width}}'
                 return row
 
-            draw(1, columns('CI', 'START / END', 'STATUS', 'REQUEST ID', 'ACT IMAGE', header=True),
+            draw(1, columns('CI', 'START / END', 'STATUS', 'REQUEST ID', 'ACT IMAGE'),
                  curses.A_BOLD)
             table_height = min(len(rows), max(1, height - 7))
             first = max(0, index - table_height + 1)
