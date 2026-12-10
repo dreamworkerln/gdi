@@ -6,13 +6,15 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 from time import monotonic
 
+from . import service
 from .ci_protocol import TERMINAL
 from .exchange import hex_value
 from .git import GdiError
-from .worker_job_logs import local_ledger
+from .worker_job_logs import local_ledger, tail_start
 
 MAX_JOBS = 10
 LOG_LINES = 50
@@ -41,9 +43,87 @@ def printable(line):
     return ''.join(char if char.isprintable() else ' ' for char in line)
 
 
+def console_lines(raw, message=None):
+    if not isinstance(message, str):
+        message = raw.decode('utf-8', errors='replace')
+    return [printable(line) for line in message.removesuffix('\n').split('\n')]
+
+
+def journal_page(before=None):
+    args = ['journalctl', '--user', '--unit=' + service.UNIT, '--no-pager',
+            '--output=json', '--output-fields=MESSAGE,__REALTIME_TIMESTAMP',
+            '--lines=' + str(LOG_LINES + (before is not None))]
+    if before is not None:
+        args += ['--reverse', '--cursor=' + before]
+    try:
+        result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=1)
+    except FileNotFoundError:
+        return ['journalctl is unavailable.'], None
+    except subprocess.TimeoutExpired:
+        return ['Timed out reading the worker journal.'], None
+    if result.returncode:
+        return console_lines(result.stderr or b'Cannot read the worker journal.'), None
+
+    entries = [json_object(raw) for raw in result.stdout.splitlines()]
+    if before is not None:
+        entries = [entry for entry in entries if entry.get('__CURSOR') != before][:LOG_LINES]
+        entries.reverse()
+    lines = []
+    for entry in entries:
+        message = entry.get('MESSAGE')
+        if isinstance(message, list):
+            try:
+                message = bytes(message).decode('utf-8', errors='replace')
+            except (TypeError, ValueError):
+                message = None
+        try:
+            prefix = datetime.fromtimestamp(int(entry['__REALTIME_TIMESTAMP']) / 1_000_000).strftime(
+                '%m-%d %H:%M:%S ')
+        except (KeyError, TypeError, ValueError, OverflowError, OSError):
+            prefix = ''
+        lines.extend(prefix + line for line in console_lines(b'', message))
+    oldest = entries[0].get('__CURSOR') if len(entries) >= LOG_LINES else None
+    return lines, oldest
+
+
+class LogHistory:
+    def __init__(self):
+        self.live()
+
+    def live(self):
+        self.lines = None
+        self.before = None
+        self.scroll = 0
+
+    def older(self, read_page, page):
+        if self.lines is None:
+            self.lines, self.before = read_page()
+        offset = self.scroll + max(1, page - 1)
+        while self.before is not None and len(self.lines) < page + offset:
+            lines, before = read_page(self.before)
+            self.lines[:0] = lines
+            if before == self.before:
+                self.before = None
+                break
+            self.before = before
+        self.scroll = min(offset, max(0, len(self.lines) - page))
+
+    def newer(self, page):
+        self.scroll = max(0, self.scroll - max(1, page - 1))
+        if not self.scroll:
+            self.live()
+
+    def window(self, live_lines, page):
+        lines = list(live_lines) if self.lines is None else self.lines
+        end = len(lines) - min(self.scroll, max(0, len(lines) - page))
+        return lines[max(0, end - page):end]
+
+
 class Console:
     def __init__(self):
         self.offset = 0
+        self.path = None
+        self.complete_offset = 0
         self.identity = None
         self.pending = b''
         self.lines = deque(maxlen=LOG_LINES)
@@ -62,6 +142,7 @@ class Console:
             if identity != self.identity or stat.st_size < self.offset:
                 self.__init__()
                 self.identity = identity
+            self.path = path
             handle.seek(self.offset)
             data = handle.read(READ_SIZE)
             self.offset = handle.tell()
@@ -69,7 +150,10 @@ class Console:
             return
         records = (self.pending + data).split(b'\n')
         # An incomplete write is retried at the next refresh without decoding half a record.
-        self.pending = records.pop()[-4 * READ_SIZE:]
+        pending = records.pop()
+        self.pending = pending[-4 * READ_SIZE:]
+        if records:
+            self.complete_offset = self.offset - len(pending)
         for raw in records:
             self.append(raw)
 
@@ -85,9 +169,27 @@ class Console:
                     self.images[job] = image[1]
         if not self.started_at and isinstance(record.get('time'), str):
             self.started_at = record['time']
-        if not isinstance(message, str):
-            message = raw.decode('utf-8', errors='replace')
-        self.lines.extend(printable(line) for line in message.removesuffix('\n').split('\n'))
+        self.lines.extend(console_lines(raw, message))
+
+    def page(self, before=None):
+        end = self.complete_offset if before is None else before
+        if not end or self.path is None:
+            return [], None
+        try:
+            with self.path.open('rb') as handle:
+                stat = os.fstat(handle.fileno())
+                if (stat.st_dev, stat.st_ino) != self.identity or stat.st_size < end:
+                    return [], None
+                start = tail_start(handle, end, LOG_LINES)
+                handle.seek(start)
+                records = handle.read(end - start).split(b'\n')[:-1]
+        except FileNotFoundError:
+            return [], None
+        lines = []
+        for raw in records:
+            record = json_object(raw) if raw.startswith(b'{') else {}
+            lines.extend(console_lines(raw, record.get('msg')))
+        return lines, start or None
 
 
 def local_requests(config, consoles):
@@ -145,6 +247,20 @@ def last_receipt(config):
     return 'Last receipt: -'
 
 
+def worker_status():
+    try:
+        values = service.action('status')
+    except (GdiError, OSError):
+        values = {}
+    active = values.get('ActiveState') or 'unknown'
+    if active in ('active', 'reloading'):
+        active = 'running'
+    elif active in ('inactive', 'failed'):
+        active = 'stopped'
+    enabled = values.get('UnitFileState') or 'unknown'
+    return f'worker: {active} [{enabled}]'
+
+
 def local_time(value):
     if not isinstance(value, str) or not value:
         return '-'
@@ -177,19 +293,31 @@ def dashboard(screen, curses, config):
 
     consoles = {}
     selected = None
-    scroll = 0
+    history = LogHistory()
+    show_journal = False
+    journal = []
+    next_journal_refresh = 0
     receipt = ''
-    next_receipt_refresh = 0
+    worker = ''
+    next_footer_refresh = 0
     while True:
         now = monotonic()
-        if now >= next_receipt_refresh:
+        if now >= next_footer_refresh:
             receipt = last_receipt(config)
-            next_receipt_refresh = now + 2
+            worker = worker_status()
+            next_footer_refresh = now + 2
+        if show_journal and history.lines is None and now >= next_journal_refresh:
+            journal, _ = journal_page()
+            next_journal_refresh = now + 2
         rows = local_requests(config, consoles)
         index = next((i for i, row in enumerate(rows) if row[0] == selected), 0)
         if rows and rows[index][0] != selected:
             selected = rows[index][0]
-            scroll = 0
+            if not show_journal:
+                history.live()
+        console = rows[index][-1] if rows else None
+        read_page = journal_page if show_journal else console.page if console else None
+        page = 0
 
         height, width = screen.getmaxyx()
         screen.erase()
@@ -203,52 +331,85 @@ def dashboard(screen, curses, config):
                     pass
 
         draw(0, f'GDI worker top  {config["worker_id"]}', curses.A_BOLD)
-        if height < 8 or width < 47:
+        if height < 8 or width < 48:
             draw(1, 'Enlarge the terminal to view requests and logs.')
         else:
-            image_width = min(72, max(0, width - 65))
-            title_width = width - 33 - (image_width + 1 if image_width else 0)
+            # The remaining columns keep their widths; CI takes the available space.
+            gap = ' ' * 4
+            available = width - 1 - 14 - 1 - 2 * len(gap)
+            longest_status = max((len(row[3]) for row in rows), default=0)
+            status_width = min(max(len('PASS'), longest_status), available - 8 - len('REQUEST ID'))
+            available -= status_width
+            request_width = min(32, available - 8)
+            available -= request_width
+            longest_image = max((len(row[4]) for row in rows), default=0)
+            image_space = available - 18 - len(gap)
+            image_width = min(max(len('ACT IMAGE'), longest_image), image_space)
+            if image_width < len('ACT IMAGE'):
+                image_width = 0
+            title_width = available - (image_width + len(gap) if image_width else 0)
 
-            def columns(title, stamp, state, image):
-                row = f'{title[:title_width]:<{title_width}} {stamp:14} {state:16}'
-                return row + (' ' + image[:image_width] if image_width else '')
+            def columns(title, stamp, state, request_id, image, *, header=False):
+                status = state if header else state[:status_width]
+                status_gap = ' ' * (status_width + len(gap) - len(status)) if header else gap
+                row = (f'{title[:title_width]:<{title_width}} {stamp:<14}{gap}'
+                       f'{status}{status_gap}{request_id[:request_width]:<{request_width}}')
+                if image_width:
+                    row += f'{gap}{image[:image_width]:<{image_width}}'
+                return row
 
-            draw(1, columns('CI', 'START / END', 'STATUS', 'ACT IMAGE'), curses.A_BOLD)
+            draw(1, columns('CI', 'START / END', 'STATUS', 'REQUEST ID', 'ACT IMAGE', header=True),
+                 curses.A_BOLD)
             table_height = min(len(rows), max(1, height - 7))
             first = max(0, index - table_height + 1)
             for y, row in enumerate(rows[first:first + table_height], start=2):
                 job_id, title, stamp, state, image, _ = row
-                draw(y, columns(title, local_time(stamp), state, image or '-'),
+                draw(y, columns(title, local_time(stamp), state, job_id, image or '-'),
                      curses.A_REVERSE if job_id == selected else 0)
             log_header = 2 + table_height
-            if rows:
-                console = rows[index][-1]
-                page = height - log_header - 3
-                log = list(console.lines)
-                scroll = min(scroll, max(0, len(log) - page))
-                end = len(log) - scroll
-                draw(log_header, 'Log ' + selected + ('  [scrolled]' if scroll else '  [live]'), curses.A_BOLD)
-                for y, line in enumerate(log[max(0, end - page):end], start=log_header + 1):
-                    draw(y, line)
-            else:
+            if not rows:
                 draw(2, 'No local CI requests yet.')
+                log_header += 1
+            if read_page is not None:
+                page = height - log_header - 3
+                title = 'Worker journal' if show_journal else 'Log ' + selected
+                if show_journal:
+                    live_lines = journal
+                else:
+                    live_lines = console.lines
+                mode = ' [live]' if history.lines is None else ' [history]'
+                draw(log_header, title + mode, curses.A_BOLD)
+                for y, line in enumerate(history.window(live_lines, page), start=log_header + 1):
+                    draw(y, line)
 
-        draw(height - 2, 'Up/Down: select  PgUp/PgDn: log  End: live  q: quit')
-        draw(height - 1, receipt, curses.A_REVERSE)
+        draw(height - 2, 'w: CI log / journal  Up/Down: select  PgUp/PgDn: log  End: live  q: quit')
+        receipt_space = width - 1 - len(worker) - len(' | ')
+        if receipt_space > 0:
+            shown_receipt = receipt if len(receipt) <= receipt_space else receipt[:receipt_space - 1] + '…'
+            footer = f'{shown_receipt} | {worker}'
+        else:
+            footer = worker
+        draw(height - 1, footer, curses.A_REVERSE)
         screen.refresh()
         key = screen.getch()
         if key in (ord('q'), ord('Q')):
             return 0
+        if key in (ord('w'), ord('W')):
+            show_journal = not show_journal
+            next_journal_refresh = 0
+            history.live()
         if key in (curses.KEY_UP, curses.KEY_DOWN) and rows:
             step = 1 if key == curses.KEY_DOWN else -1
             selected = rows[max(0, min(len(rows) - 1, index + step))][0]
-            scroll = 0
-        if key == curses.KEY_PPAGE:
-            scroll += 10
-        if key == curses.KEY_NPAGE:
-            scroll = max(0, scroll - 10)
+            if not show_journal:
+                history.live()
+        if key == curses.KEY_PPAGE and read_page is not None and page:
+            history.older(read_page, page)
+        if key == curses.KEY_NPAGE and page:
+            history.newer(page)
         if key == curses.KEY_END:
-            scroll = 0
+            history.live()
+            next_journal_refresh = 0
 
 
 def top(config):
